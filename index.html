@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dash Planner Chicago</title>
+<meta name="claude:search" content="A phone app for Chicago delivery drivers that ranks neighborhoods by expected hourly earnings right now and for the rest of the day. It blends meal-time demand, weather, sports and holidays with the driver's own logged shifts, shows a dark map of zones and a weekly heat grid, and keeps an earnings log. Similar to a gig-driver shift planner or heat map.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a2540">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dash Planner">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--bg2:#0f2f52;--bg3:#143a63;--line:#1d4774;--ink:#fff;--mute:#a9c3dc;--sky:#8fd3ff;--pink:#ff5c8a;--good:#8fd3ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+header{padding:calc(env(safe-area-inset-top) + 14px) 16px 8px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+h1{font-size:22px;font-weight:800;margin:0;line-height:1.1}
+h2{font-size:32px;font-weight:300;line-height:1.08;margin:0 0 6px}
+h3{font-size:18px;font-weight:600;margin:22px 0 8px}
+.status{display:flex;gap:6px;flex-wrap:wrap;font-size:13px}
+.pill{border:1px solid var(--line);border-radius:99px;padding:2px 10px;color:var(--mute);background:transparent;font:inherit;font-size:13px}
+.pill.on{color:var(--sky);border-color:var(--sky)}
+.pill.warn{color:var(--pink);border-color:var(--pink)}
+main{max-width:760px;margin:0 auto;padding:0 16px calc(env(safe-area-inset-bottom) + 92px)}
+[hidden]{display:none!important}
+section{display:none}section.act{display:block}
+.hero{background:var(--bg2);border-radius:18px;padding:18px;margin-top:6px}
+.big{font-size:44px;font-weight:800;line-height:1;color:var(--sky)}
+.big small{font-size:18px;font-weight:400;color:var(--mute)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sp{justify-content:space-between}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.chip{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--bg3);color:var(--mute)}
+.chip.hot{background:var(--pink);color:#fff}
+.chip.wet{background:#1f6fa8;color:#fff}
+a.btn,button.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--pink);color:#fff;font:600 16px "Hanken Grotesk",system-ui,sans-serif;text-decoration:none;cursor:pointer}
+button.ghost,a.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+#map{width:100%;display:block;margin-top:14px;border-radius:18px;background:#0c2b4b;touch-action:manipulation}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.list li .n{font-weight:600}
+.list li .d{font-size:13px;color:var(--mute);grid-column:1}
+.list li .v{font-weight:800;color:var(--sky);grid-row:1/3;grid-column:2;align-self:center;font-size:20px}
+.bar{height:6px;border-radius:3px;background:var(--bg3);grid-column:1/3}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--sky)}
+.block{background:var(--bg2);border-radius:14px;padding:14px 16px;margin:10px 0}
+.block .t{font-size:24px;font-weight:800}
+.block .z{color:var(--sky);font-weight:600}
+.muted{color:var(--mute);font-size:14px}
+.tiny{color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:34px repeat(24,minmax(0,1fr));gap:2px;font-size:11px;color:var(--mute)}
+.grid div{height:26px;border-radius:3px;display:flex;align-items:center;justify-content:center}
+.grid .c{cursor:pointer}
+.grid .c.sel{outline:2px solid #fff}
+.legend{height:8px;border-radius:4px;background:linear-gradient(90deg,#123a63,#1f6fa8,#8fd3ff,#ff5c8a);margin:8px 0 2px}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+input,select,textarea{width:100%;font:16px "Hanken Grotesk",system-ui,sans-serif;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{min-height:90px}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.stats div{background:var(--bg2);border-radius:12px;padding:10px}
+.stats b{display:block;font-size:22px;color:var(--sky)}
+.stats span{font-size:12px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mute);font-weight:400}
+td.x{text-align:right}
+nav{position:fixed;left:0;right:0;bottom:0;background:#081d33;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav a{color:var(--mute);text-decoration:none;text-align:center;padding:12px 0 10px;font-size:14px;font-weight:600;min-height:50px}
+nav a.act{color:#fff;box-shadow:inset 0 3px 0 var(--pink)}
+.note{background:var(--bg2);border-left:3px solid var(--sky);padding:10px 12px;border-radius:8px;font-size:14px;color:var(--mute);margin:12px 0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 70px);background:#fff;color:#0a2540;padding:10px 16px;border-radius:10px;font-weight:600;display:none;z-index:9}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .4s}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Dash Planner<br><span style="font-weight:300;color:var(--mute)">Chicago</span></h1>
+  <div class="status" id="status"></div>
+</header>
+<main>
+<section id="now">
+  <div class="hero" id="hero"><h2>Working out where to go…</h2></div>
+  <svg id="map" role="img" aria-label="Map of Chicago zones colored by expected earnings"></svg>
+  <h3>Best zones right now</h3>
+  <ul class="list" id="nowList"></ul>
+  <p class="tiny">Estimates come from demand patterns, live weather, games and holidays, tuned by your own logged shifts. Drive time is from where you are.</p>
+</section>
+
+<section id="today">
+  <h2 id="todayTitle">Today's plan</h2>
+  <p class="muted" id="todaySub"></p>
+  <div id="todayBlocks"></div>
+  <h3>Tomorrow</h3>
+  <div id="tmrBlocks"></div>
+  <h3>Coming up in Chicago</h3>
+  <ul class="list" id="events"></ul>
+</section>
+
+<section id="week">
+  <h2>Best hours this week</h2>
+  <p class="muted">Each cell is the best zone's expected $/hr for that hour. Tap one to see where.</p>
+  <div class="legend"></div><div class="row sp tiny"><span>slow</span><span>busy</span></div>
+  <div class="scroll"><div class="grid" id="heat"></div></div>
+  <div class="block" id="cell"><span class="muted">Tap an hour above.</span></div>
+</section>
+
+<section id="log">
+  <h2>Log a dash</h2>
+  <p class="muted">Each shift you log teaches the planner which zones and hours pay you best.</p>
+  <form id="logForm">
+    <div class="f2">
+      <div><label for="lDate">Date</label><input id="lDate" type="date" required></div>
+      <div><label for="lZone">Main zone</label><select id="lZone"></select></div>
+      <div><label for="lStart">Start</label><input id="lStart" type="time" required></div>
+      <div><label for="lEnd">End</label><input id="lEnd" type="time" required></div>
+      <div><label for="lPay">Total earned ($, with tips)</label><input id="lPay" type="number" inputmode="decimal" step="0.01" min="0" required></div>
+      <div><label for="lMiles">Miles driven</label><input id="lMiles" type="number" inputmode="decimal" step="0.1" min="0"></div>
+    </div>
+    <label for="lNote">Note (optional)</label><input id="lNote" type="text" placeholder="Rain, promo, slow night…">
+    <div class="row" style="margin-top:14px"><button class="btn" type="submit" id="lSave">Save shift</button><button class="btn ghost" type="button" id="lCancel" hidden>Cancel edit</button></div>
+  </form>
+  <div class="stats" id="stats"></div>
+  <div id="learn"></div>
+  <h3>Your shifts</h3>
+  <div class="scroll"><table><thead><tr><th>Date</th><th>Zone</th><th>Hours</th><th class="x">$/hr</th><th></th></tr></thead><tbody id="logRows"></tbody></table></div>
+</section>
+
+<section id="setup">
+  <h2>Setup</h2>
+  <label for="sRate">Your typical $/hr in a busy hour</label><input id="sRate" type="number" inputmode="decimal" min="5" max="80" step="0.5">
+  <p class="tiny">Used until you have logged a few shifts; after that your own numbers take over.</p>
+  <div class="f2">
+    <div><label for="sHours">Hours you want to dash per day</label><input id="sHours" type="number" min="1" max="14" step="1"></div>
+    <div><label for="sGas">Cost per mile ($)</label><input id="sGas" type="number" inputmode="decimal" min="0" max="2" step="0.01"></div>
+  </div>
+  <label for="sMaxDrive">Longest drive you'll make to a zone (minutes)</label><input id="sMaxDrive" type="number" min="5" max="60" step="5">
+  <label for="sManual">If GPS is off, I'm near</label><select id="sManual"></select>
+  <label for="sWet">Weather right now (used when live weather can't load)</label>
+  <select id="sWet"><option value="auto">Use live forecast</option><option value="dry">Dry</option><option value="rain">Raining</option><option value="snow">Snowing</option></select>
+  <div class="row" style="margin-top:16px"><button class="btn" id="gpsBtn" type="button">Turn on location</button><button class="btn ghost" id="refBtn" type="button">Refresh weather and games</button></div>
+  <h3>Back up your log</h3>
+  <p class="muted">Your shifts live on this phone only. Copy a backup now and then, and paste it here to restore.</p>
+  <div class="row"><button class="btn ghost" id="expBtn" type="button">Copy backup</button><button class="btn ghost" id="impBtn" type="button">Restore from pasted backup</button></div>
+  <label for="impTxt">Backup text</label><textarea id="impTxt" placeholder="Paste a backup here, then press Restore"></textarea>
+  <h3>How it decides</h3>
+  <p class="muted">For every zone and hour it multiplies Chicago's meal-time demand curve by the zone's restaurant density and type (office lunch, residential dinner, nightlife and campus late night), the day of week, live rain, snow and cold from Open-Meteo, Bears, Bulls, Blackhawks, Cubs, Sox, Sky and Fire games, and holidays. Your logged shifts then scale each zone and meal period up or down. It never reads the Dasher app or your account.</p>
+</section>
+</main>
+<nav id="tabs">
+  <a href="#now" data-v="now">Now</a><a href="#today" data-v="today">Today</a><a href="#week" data-v="week">Week</a><a href="#log" data-v="log">Log</a><a href="#setup" data-v="setup">Setup</a>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+// ---------- data ----------
+// d = restaurant density (0-1, estimated from OpenStreetMap restaurant counts), k = zone type
+const Z=[
+ ['loop','Loop',41.8826,-87.6290,1.0,'office'],
+ ['rn','River North',41.8925,-87.6340,1.0,'mixed'],
+ ['stv','Streeterville',41.8925,-87.6200,.85,'mixed'],
+ ['wl','West Loop',41.8840,-87.6500,.95,'mixed'],
+ ['sl','South Loop',41.8650,-87.6260,.75,'res'],
+ ['gc','Gold Coast / Old Town',41.9050,-87.6330,.8,'res'],
+ ['lp','Lincoln Park',41.9220,-87.6480,.85,'campus'],
+ ['lv','Lakeview / Wrigleyville',41.9420,-87.6530,.9,'res'],
+ ['wp','Wicker Park / Bucktown',41.9090,-87.6770,.85,'night'],
+ ['wt','West Town',41.8960,-87.6870,.7,'res'],
+ ['ls','Logan Square',41.9230,-87.7090,.75,'res'],
+ ['ap','Irving Park / Albany Park',41.9550,-87.7200,.6,'res'],
+ ['up','Uptown / Andersonville',41.9720,-87.6600,.7,'res'],
+ ['rp','Rogers Park / Loyola',42.0000,-87.6660,.6,'campus'],
+ ['ev','Evanston',42.0450,-87.6820,.65,'campus'],
+ ['pi','Pilsen',41.8560,-87.6600,.6,'res'],
+ ['ct','Chinatown / Bridgeport',41.8460,-87.6400,.6,'res'],
+ ['bz','Bronzeville',41.8230,-87.6180,.5,'res'],
+ ['hp','Hyde Park',41.7940,-87.5940,.65,'campus'],
+ ['op','Oak Park',41.8850,-87.7850,.55,'sub'],
+ ['oh',"O'Hare / Rosemont",41.9800,-87.8650,.5,'hotel']
+].map(([id,name,lat,lng,d,k])=>({id,name,lat,lng,d,k}));
+const ZI=Object.fromEntries(Z.map(z=>[z.id,z]));
+const VEN={sf:['Soldier Field',41.8623,-87.6167],uc:['United Center',41.8807,-87.6742],wr:['Wrigley Field',41.9484,-87.6553],rf:['Rate Field',41.8299,-87.6338],wi:['Wintrust Arena',41.8536,-87.6216]};
+// order volume by hour, 0-23
+const WD=[.25,.18,.12,.08,.06,.08,.15,.3,.4,.4,.5,.85,1,.75,.5,.45,.55,.85,1,.95,.75,.55,.45,.35];
+const WE=[.4,.3,.2,.12,.08,.08,.12,.2,.35,.5,.7,.85,.95,.85,.7,.6,.7,.9,1,1,.8,.65,.55,.45];
+const DOW=[1.2,.85,.8,.85,.95,1.15,1.1]; // Sun..Sat
+const PER=h=>h>=6&&h<10?'breakfast':h>=10&&h<14?'lunch':h>=14&&h<17?'afternoon':h>=17&&h<21?'dinner':'late';
+const PERN={breakfast:'Breakfast',lunch:'Lunch rush',afternoon:'Afternoon',dinner:'Dinner rush',late:'Late night'};
+const AFF={
+ office:{breakfast:1.2,lunch:1.5,afternoon:.8,dinner:.6,late:.3,we:.5},
+ mixed:{breakfast:1,lunch:1.2,afternoon:.9,dinner:1.1,late:.9,we:1},
+ res:{breakfast:.8,lunch:.8,afternoon:.8,dinner:1.25,late:.9,we:1.15},
+ night:{breakfast:.6,lunch:.9,afternoon:.8,dinner:1.05,late:1.45,we:1.1},
+ campus:{breakfast:.8,lunch:.9,afternoon:.9,dinner:1,late:1.4,we:1},
+ sub:{breakfast:.8,lunch:.8,afternoon:.8,dinner:1.2,late:.5,we:1.1},
+ hotel:{breakfast:.9,lunch:.9,afternoon:.8,dinner:1.1,late:1,we:1}
+};
+// games known when this was built (times Central); live schedules replace these when they load
+const BUILT_EVENTS=[
+ ['2026-12-16',19,'Bulls','Bulls vs Jazz',1,'uc'],
+ ['2026-12-19',19.33,'Bears','Bears at Bills',0,''],
+ ['2026-12-25',12,'Bears','Bears vs Packers',1,'sf'],
+ ['2026-12-26',19,'Bulls','Bulls vs Pistons',1,'uc'],
+ ['2026-12-30',19,'Bulls','Bulls vs Celtics',1,'uc'],
+ ['2027-01-01',19,'Blackhawks','Blackhawks vs Bruins',1,'uc'],
+ ['2027-01-02',19,'Bulls','Bulls vs Lakers',1,'uc'],
+ ['2027-01-03',15.42,'Bears','Bears vs Lions',1,'sf'],
+ ['2027-01-05',19,'Bulls','Bulls vs Bucks',1,'uc'],
+ ['2027-01-10',12,'Bears','Bears at Vikings',0,''],
+ ['2027-01-14',19,'Bulls','Bulls vs Timberwolves',1,'uc'],
+ ['2027-01-17',14.5,'Bulls','Bulls vs Raptors',1,'uc'],
+ ['2027-01-23',16,'Bulls','Bulls vs 76ers',1,'uc'],
+ ['2027-01-25',19,'Bulls','Bulls vs Mavericks',1,'uc']
+].map(([d,h,team,label,home,v])=>({d,h,team,label,home:!!home,v}));
+const TEAMS=[['football/nfl','chi','Bears','sf'],['basketball/nba','chi','Bulls','uc'],['hockey/nhl','chi','Blackhawks','uc'],['baseball/mlb','chc','Cubs','wr'],['baseball/mlb','chw','White Sox','rf'],['basketball/wnba','chi','Sky','wi'],['soccer/usa.1','chi','Fire','sf']];
+
+// ---------- storage ----------
+const KEY='dash-chi-v1';
+const DEF={rate:21,hours:5,gas:.25,maxDrive:25,manual:'wl',wet:'auto',log:[],wx:null,ev:null,gps:false};
+let S;
+try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=Object.assign({},DEF)}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2200)};
+
+// ---------- time (always Chicago) ----------
+const FMT=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function chi(date){const p=Object.fromEntries(FMT.formatToParts(date).map(x=>[x.type,x.value]));const d=`${p.year}-${p.month}-${p.day}`;return{d,h:+p.hour,m:+p.minute,dow:new Date(d+'T12:00:00Z').getUTCDay()}}
+function addDays(d,n){const t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)}
+const dowOf=d=>new Date(d+'T12:00:00Z').getUTCDay();
+const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const hl=h=>{h=((h%24)+24)%24;const a=h<12?'AM':'PM';const x=h%12||12;return x+' '+a};
+const hm=x=>{const h=Math.floor(x),m=Math.round((x-h)*60);const a=h%24<12?'AM':'PM';return (h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+' '+a};
+
+// ---------- holidays & seasons ----------
+function nthDow(y,mo,dow,n){const t=new Date(Date.UTC(y,mo-1,1,12));let c=0;while(true){if(t.getUTCDay()===dow&&++c===n)return t.toISOString().slice(0,10);t.setUTCDate(t.getUTCDate()+1)}}
+function holiday(d,h){
+  const y=+d.slice(0,4),md=d.slice(5);
+  if(md==='12-24'&&h>=16)return[1.25,'Christmas Eve'];
+  if(md==='12-25')return[1.3,'Christmas'];
+  if(md==='12-31'&&h>=17)return[1.35,"New Year's Eve"];
+  if(md==='01-01')return[h<4?1.5:1.3,"New Year's"];
+  if(md==='10-31'&&h>=16)return[1.15,'Halloween'];
+  if(md==='07-04')return[1.2,'July 4th'];
+  if(d===nthDow(y,11,4,4))return[1.2,'Thanksgiving'];
+  if(d===nthDow(y,2,0,2)&&h>=16&&h<22)return[1.5,'Super Bowl'];
+  return[1,''];
+}
+function campusOff(d){const md=d.slice(5);return md>='12-14'||md<='01-12'||(md>='06-10'&&md<='08-25')}
+const season=d=>{const m=+d.slice(5,7);return m===12||m<=2?1.05:m>=6&&m<=8?.95:1};
+
+// ---------- weather ----------
+const wxHour=(d,h)=>S.wx&&S.wx.h?S.wx.h[d+'T'+String(h).padStart(2,'0')]:null;
+function weather(d,h,isNow){
+  const nowC=chi(new Date());
+  const near=d===nowC.d&&h>=nowC.h&&h<nowC.h+3;
+  if(S.wet!=='auto'&&near){return S.wet==='rain'?[1.3,'Raining']:S.wet==='snow'?[1.4,'Snowing']:[1,'']}
+  const w=wxHour(d,h);if(!w)return[1,''];
+  const [t,p,s]=w;let m=1,tag='';
+  if(s>.3){m=1.45;tag='Heavy snow'}else if(s>.04){m=1.3;tag='Snow'}
+  else if(p>.08){m=1.35;tag='Heavy rain'}else if(p>.01){m=1.2;tag='Rain'}
+  if(t<15){m+=.1;tag=tag?tag+', bitter cold':'Bitter cold'}else if(t<28&&!tag){m+=.04}
+  if(t>88){m+=.05;tag=tag||'Heat'}
+  return[Math.min(m,1.6),tag];
+}
+async function loadWeather(){
+  try{
+    const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=41.89&longitude=-87.66&hourly=temperature_2m,precipitation,snowfall&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=America%2FChicago&forecast_days=8');
+    if(!r.ok)throw 0;const j=await r.json();const h={};
+    j.hourly.time.forEach((t,i)=>h[t.slice(0,13)]=[j.hourly.temperature_2m[i],j.hourly.precipitation[i],j.hourly.snowfall[i]]);
+    S.wx={at:Date.now(),h};save();return true;
+  }catch(e){return false}
+}
+
+// ---------- events ----------
+const allEvents=()=>{const live=S.ev&&S.ev.list&&S.ev.list.length?S.ev.list:[];const seen=new Set(live.map(e=>e.team+e.d));return live.concat(BUILT_EVENTS.filter(e=>!seen.has(e.team+e.d)))};
+async function loadEvents(){
+  const out=[];
+  await Promise.all(TEAMS.map(async([lg,ab,team,ven])=>{
+    try{
+      const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/${lg}/teams/${ab}/schedule`);if(!r.ok)return;
+      const j=await r.json();
+      for(const ev of j.events||[]){
+        const c=ev.competitions&&ev.competitions[0];if(!c)continue;
+        const t=new Date(ev.date);if(t<Date.now()-864e5)continue;
+        const me=(c.competitors||[]).find(x=>x.team&&(x.team.abbreviation||'').toUpperCase().startsWith(ab.toUpperCase().slice(0,3)));
+        const opp=(c.competitors||[]).find(x=>x!==me);
+        const home=me?me.homeAway==='home':false;const p=chi(t);
+        out.push({d:p.d,h:p.h+p.m/60,team,label:`${team} ${home?'vs':'at'} ${opp&&opp.team?opp.team.shortDisplayName||opp.team.displayName:''}`.trim(),home,v:home?ven:''});
+      }
+    }catch(e){}
+  }));
+  if(out.length){S.ev={at:Date.now(),list:out};save();return true}
+  return false;
+}
+function km(a,b,c,d){const R=6371,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r*Math.cos((a+c)/2*r);return R*Math.hypot(x,y)}
+function eventFx(z,d,h){
+  let m=1,tags=[];
+  for(const e of allEvents()){
+    if(e.d!==d&&e.d!==addDays(d,-1))continue;
+    const x=e.d===d?h:h+24, s=e.h;
+    if(e.team==='Bears'&&x>=s-1&&x<s+3.5){m*=1.2;tags.push(e.label+' (city orders spike)')}
+    else if(x>=s-.5&&x<s+2.5&&e.team!=='Bears'){m*=1.04}
+    if(e.home&&e.v&&VEN[e.v]){const v=VEN[e.v];const dist=km(z.lat,z.lng,v[1],v[2]);
+      if(dist<2.5){
+        if(x>=s-1.5&&x<s+.25){m*=.85;tags.push('Traffic: '+e.label)}
+        else if(x>=s+2.5&&x<s+4){m*=1.12;tags.push('Post-game crowd')}
+      }}
+  }
+  return[m,tags];
+}
+
+// ---------- model ----------
+function raw(z,d,h){
+  const dow=dowOf(d),we=dow===0||dow===6||(dow===5&&h>=17);
+  const curve=(dow===0||dow===6?WE:WD)[h];
+  const per=PER(h),a=AFF[z.k];
+  let aff=a[per];if(we)aff=aff*a.we;
+  if(z.k==='campus'&&per==='late'&&campusOff(d))aff=1;
+  if((dow===5||dow===6)&&per==='late'&&z.k==='night')aff*=1.15;
+  // late night carries over: Fri/Sat after midnight belongs to the night before
+  const dw=h<4?DOW[(dow+6)%7]:DOW[dow];
+  return curve*dw*season(d)*(0.35+0.65*z.d)*aff;
+}
+// personal learning from the log
+let L={cal:1,zone:{},per:{},n:0,hours:0};
+function shiftHours(e){const[a,b]=[e.start,e.end].map(t=>{const[h,m]=t.split(':').map(Number);return h+m/60});let x=b-a;if(x<=0)x+=24;return x}
+function baseEst(z,d,h){const[hm_]=holiday(d,h);const[em]=eventFx(z,d,h);return S.rate*(0.45+0.65*raw(z,d,h)*hm_*em)}
+function learn(){
+  L={cal:1,zone:{},per:{},n:S.log.length,hours:0};
+  if(!S.log.length)return;
+  let A=0,P=0;const zs={},ps={};
+  for(const e of S.log){
+    const z=ZI[e.zone]||Z[0],H=shiftHours(e);if(H<=0||H>16)continue;
+    let[h0,m0]=e.start.split(':').map(Number);let pred=0;const steps=Math.max(1,Math.round(H*2));
+    for(let i=0;i<steps;i++){let t=h0+m0/60+i*H/steps;let d=e.date;if(t>=24){t-=24;d=addDays(d,1)}pred+=baseEst(z,d,Math.floor(t))*H/steps}
+    A+=+e.pay;P+=pred;L.hours+=H;
+    (zs[z.id]=zs[z.id]||{a:0,p:0,h:0});zs[z.id].a+=+e.pay;zs[z.id].p+=pred;zs[z.id].h+=H;
+    const pr=PER(Math.floor(h0+H/2)%24);(ps[pr]=ps[pr]||{a:0,p:0,h:0});ps[pr].a+=+e.pay;ps[pr].p+=pred;ps[pr].h+=H;
+  }
+  if(!P)return;
+  const ratio=A/P,w=L.hours/(L.hours+10);L.cal=1+w*(ratio-1);
+  const cl=x=>Math.max(.7,Math.min(1.4,x));
+  for(const k in zs){const r=zs[k].a/zs[k].p/ratio,wz=zs[k].h/(zs[k].h+6);L.zone[k]={m:cl(1+wz*(r-1)),h:zs[k].h,rate:zs[k].a/zs[k].h}}
+  for(const k in ps){const r=ps[k].a/ps[k].p/ratio,wp=ps[k].h/(ps[k].h+8);L.per[k]={m:cl(1+wp*(r-1)),h:ps[k].h,rate:ps[k].a/ps[k].h}}
+}
+function est(z,d,h){
+  const[hm_,ht]=holiday(d,h),[wm,wt]=weather(d,h),[em,et]=eventFx(z,d,h);
+  const r=raw(z,d,h)*hm_*wm*em;
+  const zm=(L.zone[z.id]||{m:1}).m,pm=(L.per[PER(h)]||{m:1}).m;
+  const v=S.rate*(0.45+0.65*r)*L.cal*zm*pm;
+  const tags=[PERN[PER(h)]];if(ht)tags.push(ht);if(wt)tags.push(wt);tags.push(...et);
+  if(zm>1.08)tags.push('Pays you well here');if(zm<.92)tags.push('Slow for you here');
+  return{v,tags,wet:!!wt,hot:!!ht||et.some(t=>t.startsWith('Bears'))};
+}
+const best=(d,h)=>Z.map(z=>({z,...est(z,d,h)})).sort((a,b)=>b.v-a.v);
+
+// ---------- location ----------
+let pos=null,gpsState='off';
+function startGPS(){
+  if(!navigator.geolocation){gpsState='none';renderStatus();return}
+  gpsState='asking';renderStatus();
+  try{navigator.geolocation.watchPosition(p=>{pos={lat:p.coords.latitude,lng:p.coords.longitude,at:Date.now()};gpsState='on';S.gps=true;save();render()},err=>{gpsState=err&&err.code===1?'denied':'none';renderStatus();render()},{enableHighAccuracy:false,maximumAge:60000,timeout:20000})}catch(e){gpsState='none';renderStatus()}
+}
+const here=()=>pos||{lat:ZI[S.manual].lat,lng:ZI[S.manual].lng,manual:true};
+const driveMin=(a,z)=>{const k=km(a.lat,a.lng,z.lat,z.lng)*1.35;return k<.8?0:Math.round(k/26*60+3)};
+const driveMi=(a,z)=>km(a.lat,a.lng,z.lat,z.lng)*1.35*.621;
+const nearestZone=p=>Z.slice().sort((a,b)=>km(p.lat,p.lng,a.lat,a.lng)-km(p.lat,p.lng,b.lat,b.lng))[0];
+
+// ---------- render ----------
+function renderStatus(){
+  const g={on:['GPS on','on'],asking:['Finding you…',''],denied:['GPS blocked','warn'],none:['GPS off','warn'],off:['GPS off','warn']}[gpsState];
+  const wxAge=S.wx?Math.round((Date.now()-S.wx.at)/6e4):null;
+  const wx=S.wet!=='auto'?['Weather: set by you','']:wxAge===null?['No weather yet','warn']:wxAge<90?['Live weather','on']:['Weather '+Math.round(wxAge/60)+'h old',''];
+  const ev=S.ev?['Live games','on']:['Built-in games',''];
+  $('status').innerHTML=[g,wx,ev].map(([t,c])=>`<span class="pill ${c}">${esc(t)}</span>`).join('');
+}
+function chips(tags){return '<div class="chips">'+tags.map(t=>`<span class="chip ${/rain|snow|cold/i.test(t)?'wet':/Bears|Christmas|Year|Super|Post-game|Thanks|Hallow|July/.test(t)?'hot':''}">${esc(t)}</span>`).join('')+'</div>'}
+const money=v=>'$'+Math.round(v);
+let selZone=null;
+function nowRank(){
+  const n=chi(new Date()),p=here();
+  return Z.map(z=>{const e=est(z,n.d,n.h),e2=est(z,n.h===23?addDays(n.d,1):n.d,(n.h+1)%24);const dm=driveMin(p,z);
+    const avg=(e.v+e2.v)/2;const net=avg*(120-Math.min(dm,90))/120-driveMi(p,z)*S.gas/2;
+    return{z,e,dm,avg,net}}).filter(x=>x.dm<=S.maxDrive||x.dm===0).sort((a,b)=>b.net-a.net);
+}
+function renderNow(){
+  const n=chi(new Date()),p=here(),rk=nowRank();
+  const top=rk[0];const cur=nearestZone(p);
+  // next peak in the rest of today/tomorrow
+  let pk=null;for(let i=1;i<=18;i++){const t=n.h+i,d=t>=24?addDays(n.d,1):n.d,h=t%24;const b=best(d,h)[0];if(!pk||b.v>pk.v)pk={...b,d,h}}
+  const slow=top.e.v<S.rate*.62*L.cal;
+  $('hero').innerHTML=`
+    <div class="tiny">${DN[n.dow]} ${hl(n.h)} · ${p.manual?'near '+esc(ZI[S.manual].name)+' (set in Setup)':'you are in '+esc(cur.name)}</div>
+    <h2>${slow?'Slow hour. ':''}${top.dm===0?'Stay in ':'Head to '}${esc(top.z.name)}</h2>
+    <div class="row sp"><div class="big">${money(top.e.v)}<small>/hr expected</small></div><div class="muted">${top.dm===0?'You are here':top.dm+' min drive'}</div></div>
+    ${chips(top.e.tags)}
+    <div class="row"><a class="btn" href="https://maps.apple.com/?daddr=${top.z.lat},${top.z.lng}&dirflg=d" target="_blank" rel="noopener">Navigate</a><a class="btn ghost" href="#log">Log a dash</a></div>
+    <p class="tiny" style="margin-top:12px">Best hour coming up: <b>${hl(pk.h)}${pk.d!==n.d?' tomorrow':''}</b> in ${esc(pk.z.name)}, about ${money(pk.v)}/hr.</p>`;
+  const mx=Math.max(...rk.map(x=>x.e.v));
+  $('nowList').innerHTML=rk.slice(0,8).map(x=>`<li data-z="${x.z.id}"><span class="n">${esc(x.z.name)}</span><span class="d">${x.dm===0?'here':x.dm+' min'} · ${esc(x.e.tags.slice(0,3).join(' · '))}</span><span class="v">${money(x.e.v)}</span><span class="bar"><i style="width:${Math.round(x.e.v/mx*100)}%"></i></span></li>`).join('')||'<li>No zones within your drive limit. Raise it in Setup.</li>';
+  drawMap(rk,p);
+}
+const SHORE=[[42.07,-87.672],[42.0,-87.656],[41.97,-87.644],[41.94,-87.635],[41.91,-87.622],[41.893,-87.611],[41.87,-87.612],[41.85,-87.608],[41.82,-87.596],[41.79,-87.578],[41.76,-87.556]];
+function drawMap(rk,p){
+  const svg=$('map'),W=svg.clientWidth||360,H=Math.round(W*1.3);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';
+  const B={n:42.06,s:41.78,w:-87.80,e:-87.57},kx=Math.cos(41.9*Math.PI/180);
+  const sc=Math.min(W/((B.e-B.w)*kx),H/(B.n-B.s));const ox=(W-(B.e-B.w)*kx*sc)/2;
+  const X=l=>Math.max(14,ox+(l-B.w)*kx*sc),Y=l=>(B.n-l)*sc;
+  const vals=Object.fromEntries(rk.map(x=>[x.z.id,x.e.v]));const all=Z.map(z=>vals[z.id]||est(z,chi(new Date()).d,chi(new Date()).h).v);const mn=Math.min(...all),mx=Math.max(...all);
+  const col=t=>t>.75?'#ff5c8a':t>.45?'#8fd3ff':t>.2?'#3d8bc9':'#1d4774';
+  let s=`<path d="M${X(SHORE[0][1])},0 ${SHORE.map(([a,b])=>`L${X(b)},${Y(a)}`).join(' ')} L${X(SHORE.at(-1)[1])},${H} L${W},${H} L${W},0Z" fill="#061a2e"/>`;
+  s+=`<text x="${W-12}" y="${Y(42.035)}" fill="#3b6a96" font-size="13" text-anchor="end">Lake Michigan</text>`;
+  for(const k in VEN){const v=VEN[k];s+=`<rect x="${X(v[2])-3}" y="${Y(v[1])-3}" width="6" height="6" fill="#a9c3dc" opacity=".5"/>`}
+  const topId=rk[0]&&rk[0].z.id;const labels=new Set(rk.slice(0,W>520?6:3).map(x=>x.z.id));if(selZone)labels.add(selZone);
+  for(const z of Z){const v=vals[z.id]??est(z,chi(new Date()).d,chi(new Date()).h).v;const t=(v-mn)/((mx-mn)||1);const r=W>520?9+t*14:7+t*9;const reach=z.id in vals;
+    s+=`<g data-z="${z.id}" style="cursor:pointer" opacity="${reach?1:.45}"><circle cx="${X(z.lng)}" cy="${Y(z.lat)}" r="${r}" fill="${col(t)}" fill-opacity=".85" ${z.id===topId?'stroke="#fff" stroke-width="3"':''}/>`
+      +`<text x="${X(z.lng)}" y="${Y(z.lat)+4}" text-anchor="middle" font-size="11" font-weight="800" fill="${t>.45?'#0a2540':'#fff'}">${Math.round(v)}</text>`
+      +(labels.has(z.id)?`<text x="${X(z.lng)+r+4}" y="${Y(z.lat)+4}" font-size="12" fill="#cfe1f2">${esc(z.name.split(' /')[0])}</text>`:'')+'</g>'}
+  if(!p.manual){s+=`<circle cx="${X(p.lng)}" cy="${Y(p.lat)}" r="7" fill="#fff" stroke="#ff5c8a" stroke-width="4"/>`}
+  if(selZone){const z=ZI[selZone];s+=`<circle cx="${X(z.lng)}" cy="${Y(z.lat)}" r="26" fill="none" stroke="#fff" stroke-dasharray="4 4"/>`}
+  svg.innerHTML=s;
+}
+function planDay(d,fromH){
+  const hrs=[];for(let h=fromH;h<24;h++){const b=best(d,h);hrs.push({h,b:b[0],all:b})}
+  // late-night hours after midnight
+  const nd=addDays(d,1);for(let h=0;h<3;h++){const b=best(nd,h);hrs.push({h:24+h,b:b[0],all:b})}
+  const pick=hrs.slice().sort((a,b)=>b.b.v-a.b.v).slice(0,S.hours).map(x=>x.h).sort((a,b)=>a-b);
+  const blocks=[];for(const h of pick){const l=blocks.at(-1);if(l&&l.e===h)l.e=h+1;else blocks.push({s:h,e:h+1})}
+  return blocks.map(bk=>{const hs=hrs.filter(x=>x.h>=bk.s&&x.h<bk.e);const cnt={};hs.forEach(x=>cnt[x.b.z.id]=(cnt[x.b.z.id]||0)+x.b.v);
+    const zid=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0];const vs=hs.map(x=>x.all.find(y=>y.z.id===zid));
+    const avg=vs.reduce((a,x)=>a+x.v,0)/vs.length;const tags=[...new Set(vs.flatMap(x=>x.tags))];const alt=hs[0].all.find(y=>y.z.id!==zid);
+    return{...bk,z:ZI[zid],avg,tags,alt}});
+}
+function blockHTML(b){return`<div class="block"><div class="row sp"><span class="t">${hl(b.s)} – ${hl(b.e)}</span><span class="big" style="font-size:26px">${money(b.avg)}<small>/hr</small></span></div>
+  <div><span class="z">${esc(b.z.name)}</span> <span class="tiny">or ${esc(b.alt.z.name)}</span></div>${chips(b.tags.slice(0,5))}
+  <div class="row"><a class="btn ghost" href="https://maps.apple.com/?daddr=${b.z.lat},${b.z.lng}&dirflg=d" target="_blank" rel="noopener">Navigate</a><span class="tiny">≈ ${money(b.avg*(b.e-b.s))} for ${b.e-b.s} h</span></div></div>`}
+function renderToday(){
+  const n=chi(new Date());
+  const tb=planDay(n.d,n.h);const tot=tb.reduce((a,b)=>a+b.avg*(b.e-b.s),0);
+  $('todayTitle').textContent=`${DN[n.dow]}'s best ${S.hours} hours`;
+  $('todaySub').textContent=tb.length?`About ${money(tot)} if you dash these windows. Change the hours in Setup.`:'The day is nearly over. See tomorrow below.';
+  $('todayBlocks').innerHTML=tb.map(blockHTML).join('');
+  $('tmrBlocks').innerHTML=planDay(addDays(n.d,1),6).map(blockHTML).join('');
+  const evs=allEvents().filter(e=>e.d>=n.d).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h)).slice(0,8);
+  const hol=[];for(let i=0;i<14;i++){const d=addDays(n.d,i);const[m,t]=holiday(d,20);if(t)hol.push({d,label:t})}
+  $('events').innerHTML=evs.map(e=>`<li><span class="n">${esc(e.label)}</span><span class="d">${DN[dowOf(e.d)]} ${e.d.slice(5).replace('-','/')} · ${hm(e.h)}${e.home&&e.v?' · '+VEN[e.v][0]:''}</span><span class="v" style="font-size:14px">${e.team==='Bears'?'Busy city-wide':e.home?'Traffic nearby':''}</span></li>`).join('')
+    +hol.map(h=>`<li><span class="n">${esc(h.label)}</span><span class="d">${DN[dowOf(h.d)]} ${h.d.slice(5).replace('-','/')}</span><span class="v" style="font-size:14px">Busy</span></li>`).join('')||'<li>No games found.</li>';
+}
+let selCell=null;
+function renderWeek(){
+  const n=chi(new Date());let html;
+  const cells=[];
+  for(let i=0;i<7;i++){const d=addDays(n.d,i);
+    for(let h=0;h<24;h++){const b=best(d,h)[0];cells.push({d,h,v:b.v,past:i===0&&h<n.h})}}
+  const vs=cells.map(c=>c.v),mn=Math.min(...vs),mx=Math.max(...vs);
+  const ST=[[18,58,99],[31,111,168],[143,211,255],[255,92,138]];
+  const col=t=>{t=Math.max(0,Math.min(1,t))*3;const i=Math.min(2,Math.floor(t)),f=t-i,a=ST[i],b=ST[i+1];return`rgb(${a.map((x,j)=>Math.round(x+(b[j]-x)*f)).join(',')})`};
+  html='<div></div>'+Array.from({length:24},(_,h)=>`<div>${h%3===0?(h%12||12)+(h<12?'a':'p'):''}</div>`).join('');let k=0;
+  for(let i=0;i<7;i++){html+=`<div>${i===0?'Today':DN[dowOf(cells[k].d)]}</div>`;for(let h=0;h<24;h++,k++){const c=cells[k],t=(c.v-mn)/((mx-mn)||1);html+=`<div class="c${selCell===c.d+'|'+c.h?' sel':''}" data-c="${c.d}|${c.h}" style="background:${col(t)};opacity:${c.past?.3:1}" title="${hl(c.h)} ${money(c.v)}/hr"></div>`}}
+  $('heat').innerHTML=html;
+  if(selCell){const[d,h]=selCell.split('|');const b=best(d,+h).slice(0,3);
+    $('cell').innerHTML=`<div class="t">${DN[dowOf(d)]} ${hl(+h)}</div>`+b.map(x=>`<div class="row sp"><span>${esc(x.z.name)}</span><b style="color:var(--sky)">${money(x.v)}/hr</b></div>`).join('')+chips(b[0].tags)}
+}
+function zoneOpts(sel){return Z.map(z=>`<option value="${z.id}"${z.id===sel?' selected':''}>${esc(z.name)}</option>`).join('')}
+let editId=null;
+function renderLog(){
+  learn();
+  const L2=S.log.slice().sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start));
+  const H=S.log.reduce((a,e)=>a+shiftHours(e),0),P=S.log.reduce((a,e)=>a+ +e.pay,0),M=S.log.reduce((a,e)=>a+(+e.miles||0),0);
+  $('stats').innerHTML=`<div><b>${H?money(P/H):'–'}</b><span>gross $/hr</span></div><div><b>${H?money((P-M*S.gas)/H):'–'}</b><span>after gas $/hr</span></div><div><b>${M?'$'+(P/M).toFixed(2):'–'}</b><span>per mile</span></div>`;
+  const zl=Object.entries(L.zone).sort((a,b)=>b[1].rate-a[1].rate);
+  $('learn').innerHTML=S.log.length<3?`<div class="note">Log ${3-S.log.length} more shift${S.log.length===2?'':'s'} and the planner starts adjusting to your real earnings.</div>`
+   :`<div class="note">Learning from ${S.log.length} shifts (${Math.round(L.hours)} h). Your pay runs at ${Math.round(L.cal*100)}% of the starting estimate.${zl.length?' Best zone so far: <b>'+esc(ZI[zl[0][0]].name)+'</b> at '+money(zl[0][1].rate)+'/hr.':''}</div>`;
+  $('logRows').innerHTML=L2.map(e=>{const h=shiftHours(e);return`<tr><td>${e.date.slice(5).replace('-','/')}<br><span class="tiny">${e.start}–${e.end}</span></td><td>${esc((ZI[e.zone]||{name:'?'}).name.split(' /')[0])}</td><td>${h.toFixed(1)}</td><td class="x">${money(e.pay/h)}</td><td class="x"><button class="pill" data-ed="${esc(e.id)}">Edit</button> <button class="pill warn" data-del="${esc(e.id)}">Delete</button></td></tr>`}).join('')||'<tr><td colspan="5" class="muted">No shifts yet.</td></tr>';
+}
+function resetForm(){const n=chi(new Date());$('lDate').value=n.d;$('lStart').value='';$('lEnd').value=String(n.h).padStart(2,'0')+':'+String(n.m).padStart(2,'0');$('lPay').value='';$('lMiles').value='';$('lNote').value='';$('lZone').innerHTML=zoneOpts(nearestZone(here()).id);editId=null;$('lSave').textContent='Save shift';$('lCancel').hidden=true}
+function renderSetup(){$('sRate').value=S.rate;$('sHours').value=S.hours;$('sGas').value=S.gas;$('sMaxDrive').value=S.maxDrive;$('sManual').innerHTML=zoneOpts(S.manual);$('sWet').value=S.wet;$('gpsBtn').textContent=gpsState==='on'?'Location is on':'Turn on location'}
+
+let view='now';
+function render(){learn();renderStatus();if(view==='now')renderNow();if(view==='today')renderToday();if(view==='week')renderWeek();if(view==='log')renderLog();if(view==='setup')renderSetup()}
+function route(){const v=(location.hash||'#now').slice(1);view=['now','today','week','log','setup'].includes(v)?v:'now';
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('act',s.id===view));
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('act',a.dataset.v===view));
+  if(view==='log'&&!editId)resetForm();render();scrollTo(0,0)}
+
+// ---------- events ----------
+addEventListener('hashchange',route);
+$('map').addEventListener('click',e=>{const g=e.target.closest('[data-z]');if(g){selZone=g.dataset.z;showZone(selZone)}});
+$('nowList').addEventListener('click',e=>{const li=e.target.closest('[data-z]');if(li){selZone=li.dataset.z;showZone(selZone)}});
+function showZone(id){const z=ZI[id],n=chi(new Date()),e=est(z,n.d,n.h),p=here(),dm=driveMin(p,z);
+  let nx=[];for(let i=1;i<=12;i++){const t=n.h+i,d=t>=24?addDays(n.d,1):n.d;nx.push({h:t%24,v:est(z,d,t%24).v})}const pk=nx.sort((a,b)=>b.v-a.v)[0];
+  $('hero').innerHTML=`<div class="tiny">Zone details · <a href="#now" id="back" style="color:var(--sky)">back to best pick</a></div><h2>${esc(z.name)}</h2>
+  <div class="row sp"><div class="big">${money(e.v)}<small>/hr now</small></div><div class="muted">${dm===0?'You are here':dm+' min drive'}</div></div>${chips(e.tags)}
+  <p class="tiny">Peaks next at ${hl(pk.h)} (${money(pk.v)}/hr).${L.zone[id]?' You have logged '+L.zone[id].h.toFixed(1)+' h here at '+money(L.zone[id].rate)+'/hr.':''}</p>
+  <div class="row"><a class="btn" href="https://maps.apple.com/?daddr=${z.lat},${z.lng}&dirflg=d" target="_blank" rel="noopener">Navigate</a></div>`;
+  $('back').addEventListener('click',ev=>{ev.preventDefault();selZone=null;renderNow()});drawMap(nowRank(),p);scrollTo({top:0,behavior:'smooth'})}
+$('heat').addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c){selCell=c.dataset.c;renderWeek()}});
+$('logForm').addEventListener('submit',e=>{e.preventDefault();
+  const r={id:editId||Date.now().toString(36),date:$('lDate').value,start:$('lStart').value,end:$('lEnd').value,zone:$('lZone').value,pay:+$('lPay').value,miles:+$('lMiles').value||0,note:$('lNote').value.slice(0,200)};
+  if(!r.date||!r.start||!r.end||!(r.pay>=0)){toast('Fill in date, times and pay');return}
+  if(shiftHours(r)>16){toast('That shift is over 16 hours. Check the times.');return}
+  if(editId){S.log=S.log.map(x=>x.id===editId?r:x)}else S.log.push(r);save();toast(editId?'Shift updated':'Shift saved');resetForm();renderLog()});
+$('lCancel').addEventListener('click',()=>{resetForm()});
+$('logRows').addEventListener('click',e=>{const d=e.target.closest('[data-del]'),ed=e.target.closest('[data-ed]');
+  if(d){const id=d.dataset.del;if(d.dataset.sure){S.log=S.log.filter(x=>x.id!==id);save();renderLog();toast('Deleted')}else{d.dataset.sure=1;d.textContent='Tap to confirm'}}
+  if(ed){const x=S.log.find(y=>y.id===ed.dataset.ed);if(!x)return;editId=x.id;$('lDate').value=x.date;$('lStart').value=x.start;$('lEnd').value=x.end;$('lZone').innerHTML=zoneOpts(x.zone);$('lPay').value=x.pay;$('lMiles').value=x.miles||'';$('lNote').value=x.note||'';$('lSave').textContent='Update shift';$('lCancel').hidden=false;scrollTo({top:0,behavior:'smooth'})}});
+const num=(id,k,lo,hi)=>$(id).addEventListener('change',()=>{const v=+$(id).value;if(v>=lo&&v<=hi){S[k]=v;save();render()}});
+num('sRate','rate',5,80);num('sHours','hours',1,14);num('sGas','gas',0,2);num('sMaxDrive','maxDrive',5,60);
+$('sManual').addEventListener('change',()=>{S.manual=$('sManual').value;save();render()});
+$('sWet').addEventListener('change',()=>{S.wet=$('sWet').value;save();render()});
+$('gpsBtn').addEventListener('click',()=>{startGPS()});
+$('refBtn').addEventListener('click',async()=>{toast('Refreshing…');const[a,b]=await Promise.all([loadWeather(),loadEvents()]);toast(a||b?'Updated':'No connection; using saved data');render()});
+$('expBtn').addEventListener('click',async()=>{const t=JSON.stringify({v:1,log:S.log,rate:S.rate,hours:S.hours,gas:S.gas});$('impTxt').value=t;try{await navigator.clipboard.writeText(t);toast('Backup copied')}catch(e){$('impTxt').select();toast('Select and copy the text below')}});
+$('impBtn').addEventListener('click',()=>{try{const j=JSON.parse($('impTxt').value);if(!Array.isArray(j.log))throw 0;const ids=new Set(S.log.map(x=>x.id));j.log.forEach(x=>{if(x&&x.date&&x.start&&x.end&&!ids.has(x.id))S.log.push({id:String(x.id||Math.random().toString(36).slice(2)),date:String(x.date),start:String(x.start),end:String(x.end),zone:ZI[x.zone]?x.zone:'loop',pay:+x.pay||0,miles:+x.miles||0,note:String(x.note||'').slice(0,200)})});save();toast('Restored '+j.log.length+' shifts');render()}catch(e){toast("That doesn't look like a backup")}});
+new ResizeObserver(()=>{if(view==='now')drawMap(nowRank(),here())}).observe($('map'));
+
+// ---------- start ----------
+route();
+startGPS();
+const refresh=async()=>{const stale=!S.wx||Date.now()-S.wx.at>30*6e4;const evStale=!S.ev||Date.now()-S.ev.at>6*36e5;
+  await Promise.all([stale?loadWeather():0,evStale?loadEvents():0]);render()};
+refresh();setInterval(()=>{if(!document.hidden)render()},5*6e4);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
