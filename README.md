@@ -10,5 +10,7 @@ It ranks 39 Chicago and north and west suburban zones by expected $/hr using:
 
 It does not use or read the DoorDash Dasher app, which has no public API.
 
+Set your home area and drive radius in Setup; every suggestion stays inside it.
+
 Install on iPhone: open the GitHub Pages link in Safari, tap Share, then Add to Home Screen.
 Your earnings log stays on your phone (use Setup > Copy backup now and then).

@@ -146,8 +146,11 @@ nav a.act{color:#fff;box-shadow:inset 0 3px 0 var(--pink)}
     <div><label for="sHours">Hours you want to dash per day</label><input id="sHours" type="number" min="1" max="14" step="1"></div>
     <div><label for="sGas">Cost per mile ($)</label><input id="sGas" type="number" inputmode="decimal" min="0" max="2" step="0.01"></div>
   </div>
-  <label for="sMaxDrive">Longest drive you'll make to a zone (minutes)</label><input id="sMaxDrive" type="number" min="5" max="60" step="5">
-  <label for="sManual">If GPS is off, I'm near</label><select id="sManual"></select>
+  <h3>Your area</h3>
+  <label for="sManual">Home area</label><select id="sManual"></select>
+  <label for="sMaxDrive">Only suggest zones within this many minutes of home</label><input id="sMaxDrive" type="number" min="5" max="90" step="5">
+  <div class="row" style="margin-top:10px"><button class="btn ghost" id="homeHere" type="button">Set home to where I am now</button></div>
+  <p class="tiny">Zones in your area: <span id="areaList"></span></p>
   <label for="sWet">Weather right now (used when live weather can't load)</label>
   <select id="sWet"><option value="auto">Use live forecast</option><option value="dry">Dry</option><option value="rain">Raining</option><option value="snow">Snowing</option></select>
   <div class="row" style="margin-top:16px"><button class="btn" id="gpsBtn" type="button">Turn on location</button><button class="btn ghost" id="refBtn" type="button">Refresh weather and games</button></div>
@@ -207,7 +210,10 @@ const Z=[
  ['ob','Oak Brook / Lombard',41.8670,-87.9900,.6,'mixed'],
  ['whe','Wheaton / Glen Ellyn',41.8661,-88.0900,.45,'sub'],
  ['dg','Downers Grove',41.8089,-88.0112,.5,'sub'],
- ['nap','Naperville',41.7508,-88.1535,.7,'sub']
+ ['nap','Naperville',41.7508,-88.1535,.7,'sub'],
+ ['hof','Hoffman Estates',42.0631,-88.1227,.5,'sub'],
+ ['egv','Elk Grove Village',42.0039,-87.9703,.45,'sub'],
+ ['rm','Rolling Meadows',42.0842,-88.0131,.4,'sub']
 ].map(([id,name,lat,lng,d,k])=>({id,name,lat,lng,d,k}));
 const ZI=Object.fromEntries(Z.map(z=>[z.id,z]));
 const VEN={sf:['Soldier Field',41.8623,-87.6167],uc:['United Center',41.8807,-87.6742],wr:['Wrigley Field',41.9484,-87.6553],rf:['Rate Field',41.8299,-87.6338],wi:['Wintrust Arena',41.8536,-87.6216]};
@@ -247,9 +253,10 @@ const TEAMS=[['football/nfl','chi','Bears','sf'],['basketball/nba','chi','Bulls'
 
 // ---------- storage ----------
 const KEY='dash-chi-v1';
-const DEF={mapView:'auto',rate:21,hours:5,gas:.25,maxDrive:25,manual:'wl',wet:'auto',log:[],wx:null,ev:null,gps:false};
+const DEF={mapView:'auto',rate:21,hours:5,gas:.25,maxDrive:25,home:'sch',manual:'sch',wet:'auto',log:[],wx:null,ev:null,gps:false};
 let S;
 try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=Object.assign({},DEF)}
+if(!S.areaSet){S.home='sch';S.manual='sch';S.maxDrive=25;S.mapView='auto';S.areaSet=1}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -385,7 +392,9 @@ function est(z,d,h){
   if(zm>1.08)tags.push('Pays you well here');if(zm<.92)tags.push('Slow for you here');
   return{v,tags,wet:!!wt,hot:!!ht||et.some(t=>t.startsWith('Bears'))};
 }
-const best=(d,h)=>Z.map(z=>({z,...est(z,d,h)})).sort((a,b)=>b.v-a.v);
+const area=()=>{const h=ZI[S.home]||ZI.sch;const a=Z.filter(z=>driveMin(h,z)<=S.maxDrive);return a.length?a:[h]};
+const inArea=z=>area().includes(z);
+const best=(d,h)=>area().map(z=>({z,...est(z,d,h)})).sort((a,b)=>b.v-a.v);
 
 // ---------- location ----------
 let pos=null,gpsState='off';
@@ -395,7 +404,7 @@ function startGPS(){
   try{navigator.geolocation.watchPosition(p=>{pos={lat:p.coords.latitude,lng:p.coords.longitude,at:Date.now()};gpsState='on';S.gps=true;save();render()},err=>{gpsState=err&&err.code===1?'denied':'none';renderStatus();render()},{enableHighAccuracy:false,maximumAge:60000,timeout:20000})}catch(e){gpsState='none';renderStatus()}
 }
 const here=()=>pos||{lat:ZI[S.manual].lat,lng:ZI[S.manual].lng,manual:true};
-const driveMin=(a,z)=>{const k=km(a.lat,a.lng,z.lat,z.lng)*1.35;return k<.8?0:Math.round(k/(k>12?42:26)*60+3)};
+const driveMin=(a,z)=>{const k=km(a.lat,a.lng,z.lat,z.lng)*1.35;if(k<.8)return 0;const city=a.lat>41.78&&a.lat<42.03&&a.lng>-87.80&&z.lng>-87.80;return Math.round(k/(city?(k>12?40:24):(k<3?25:k<12?36:48))*60+3)};
 const driveMi=(a,z)=>km(a.lat,a.lng,z.lat,z.lng)*1.35*.621;
 const nearestZone=p=>Z.slice().sort((a,b)=>km(p.lat,p.lng,a.lat,a.lng)-km(p.lat,p.lng,b.lat,b.lng))[0];
 
@@ -411,10 +420,10 @@ function chips(tags){return '<div class="chips">'+tags.map(t=>`<span class="chip
 const money=v=>'$'+Math.round(v);
 let selZone=null;
 function nowRank(){
-  const n=chi(new Date()),p=here();
-  return Z.map(z=>{const e=est(z,n.d,n.h),e2=est(z,n.h===23?addDays(n.d,1):n.d,(n.h+1)%24);const dm=driveMin(p,z);
+  const n=chi(new Date()),p=here(),nz=nearestZone(p);
+  return Z.map(z=>{const e=est(z,n.d,n.h),e2=est(z,n.h===23?addDays(n.d,1):n.d,(n.h+1)%24);const dm=z===nz?0:driveMin(p,z);
     const avg=(e.v+e2.v)/2;const net=avg*(120-Math.min(dm,90))/120-driveMi(p,z)*S.gas/2;
-    return{z,e,dm,avg,net}}).filter(x=>x.dm<=S.maxDrive||x.dm===0).sort((a,b)=>b.net-a.net);
+    return{z,e,dm,avg,net}}).filter(x=>inArea(x.z)).sort((a,b)=>b.net-a.net);
 }
 function renderNow(){
   const n=chi(new Date()),p=here(),rk=nowRank();
@@ -423,7 +432,7 @@ function renderNow(){
   let pk=null;for(let i=1;i<=18;i++){const t=n.h+i,d=t>=24?addDays(n.d,1):n.d,h=t%24;const b=best(d,h)[0];if(!pk||b.v>pk.v)pk={...b,d,h}}
   const slow=top.e.v<S.rate*.62*L.cal;
   $('hero').innerHTML=`
-    <div class="tiny">${DN[n.dow]} ${hl(n.h)} · ${p.manual?'near '+esc(ZI[S.manual].name)+' (set in Setup)':'you are in '+esc(cur.name)}</div>
+    <div class="tiny">${DN[n.dow]} ${hl(n.h)} · ${p.manual?'area: '+esc(ZI[S.home].name)+' (set in Setup)':'you are in '+esc(cur.name)}</div>
     <h2>${slow?'Slow hour. ':''}${top.dm===0?'Stay in ':'Head to '}${esc(top.z.name)}</h2>
     <div class="row sp"><div class="big">${money(top.e.v)}<small>/hr expected</small></div><div class="muted">${top.dm===0?'You are here':top.dm+' min drive'}</div></div>
     ${chips(top.e.tags)}
@@ -435,20 +444,20 @@ function renderNow(){
 }
 const SHORE=[[42.25,-87.80],[42.18,-87.783],[42.14,-87.748],[42.11,-87.726],[42.08,-87.682],[42.07,-87.672],[42.0,-87.656],[41.97,-87.644],[41.94,-87.635],[41.91,-87.622],[41.893,-87.611],[41.87,-87.612],[41.85,-87.608],[41.82,-87.596],[41.79,-87.578],[41.76,-87.556]];
 function drawMap(rk,p){
-  let mv=S.mapView;if(mv==='auto'){const c={n:42.06,s:41.78,w:-87.80,e:-87.57};mv=(p.lat>c.n||p.lat<c.s||p.lng<c.w)?'metro':'city'}
+  let mv=S.mapView;if(mv==='auto'){const c={n:42.06,s:41.78,w:-87.80,e:-87.57};const hz=ZI[S.home];mv=(hz.lat>c.n||hz.lat<c.s||hz.lng<c.w||p.lat>c.n||p.lat<c.s||p.lng<c.w)?'metro':'city'}
   document.querySelectorAll('[data-mv]').forEach(b=>b.classList.toggle('on',b.dataset.mv===mv));
   const svg=$('map'),W=svg.clientWidth||360,H=Math.round(W*1.3);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';
   const B=mv==='metro'?{n:42.21,s:41.72,w:-88.19,e:-87.55}:{n:42.06,s:41.78,w:-87.80,e:-87.57},kx=Math.cos(41.9*Math.PI/180);
   const sc=Math.min(W/((B.e-B.w)*kx),H/(B.n-B.s));const ox=(W-(B.e-B.w)*kx*sc)/2;
   const X=l=>ox+(l-B.w)*kx*sc,Y=l=>(B.n-l)*sc;
-  const vals=Object.fromEntries(rk.map(x=>[x.z.id,x.e.v]));const all=Z.map(z=>vals[z.id]||est(z,chi(new Date()).d,chi(new Date()).h).v);const mn=Math.min(...all),mx=Math.max(...all);
+  const vals=Object.fromEntries(rk.map(x=>[x.z.id,x.e.v]));const all=area().map(z=>vals[z.id]||est(z,chi(new Date()).d,chi(new Date()).h).v);const mn=Math.min(...all),mx=Math.max(...all);
   const col=t=>t>.75?'#ff5c8a':t>.45?'#8fd3ff':t>.2?'#3d8bc9':'#1d4774';
   let s=`<path d="M${X(SHORE[0][1])},0 ${SHORE.map(([a,b])=>`L${X(b)},${Y(a)}`).join(' ')} L${X(SHORE.at(-1)[1])},${H} L${W},${H} L${W},0Z" fill="#061a2e"/>`;
   s+=`<text x="${W-12}" y="${Y(42.035)}" fill="#3b6a96" font-size="13" text-anchor="end">Lake Michigan</text>`;
   for(const k in VEN){const v=VEN[k];s+=`<rect x="${X(v[2])-3}" y="${Y(v[1])-3}" width="6" height="6" fill="#a9c3dc" opacity=".5"/>`}
   const topId=rk[0]&&rk[0].z.id;const labels=new Set(rk.slice(0,W>520?6:3).map(x=>x.z.id));if(selZone)labels.add(selZone);
   const inB=z=>z.lat<=B.n&&z.lat>=B.s&&z.lng>=B.w-.01&&z.lng<=B.e;
-  for(const z of Z){if(!inB(z))continue;const v=vals[z.id]??est(z,chi(new Date()).d,chi(new Date()).h).v;const t=(v-mn)/((mx-mn)||1);const r=W>520?9+t*14:7+t*9;const reach=z.id in vals;
+  for(const z of Z){if(!inB(z))continue;const v=vals[z.id]??est(z,chi(new Date()).d,chi(new Date()).h).v;const t=(v-mn)/((mx-mn)||1);const r=W>520?9+t*14:7+t*9;const reach=inArea(z);if(!reach){s+=`<circle cx="${X(z.lng)}" cy="${Y(z.lat)}" r="4" fill="#2a5a88"/>`;continue}
     s+=`<g data-z="${z.id}" style="cursor:pointer" opacity="${reach?1:.45}"><circle cx="${X(z.lng)}" cy="${Y(z.lat)}" r="${r}" fill="${col(t)}" fill-opacity=".85" ${z.id===topId?'stroke="#fff" stroke-width="3"':''}/>`
       +`<text x="${X(z.lng)}" y="${Y(z.lat)+4}" text-anchor="middle" font-size="11" font-weight="800" fill="${t>.45?'#0a2540':'#fff'}">${Math.round(v)}</text>`
       +(labels.has(z.id)?`<text x="${X(z.lng)+r+4}" y="${Y(z.lat)+4}" font-size="12" fill="#cfe1f2">${esc(z.name.split(' /')[0])}</text>`:'')+'</g>'}
@@ -516,7 +525,7 @@ function renderLog(){
   $('logRows').innerHTML=L2.map(e=>{const h=shiftHours(e);return`<tr><td>${e.date.slice(5).replace('-','/')}<br><span class="tiny">${e.start}–${e.end}</span></td><td>${esc((ZI[e.zone]||{name:'?'}).name.split(' /')[0])}</td><td>${h.toFixed(1)}</td><td class="x">${money(e.pay/h)}</td><td class="x"><button class="pill" data-ed="${esc(e.id)}">Edit</button> <button class="pill warn" data-del="${esc(e.id)}">Delete</button></td></tr>`}).join('')||'<tr><td colspan="5" class="muted">No shifts yet.</td></tr>';
 }
 function resetForm(){const n=chi(new Date());$('lDate').value=n.d;$('lStart').value='';$('lEnd').value=String(n.h).padStart(2,'0')+':'+String(n.m).padStart(2,'0');$('lPay').value='';$('lMiles').value='';$('lNote').value='';$('lZone').innerHTML=zoneOpts(nearestZone(here()).id);editId=null;$('lSave').textContent='Save shift';$('lCancel').hidden=true}
-function renderSetup(){$('sRate').value=S.rate;$('sHours').value=S.hours;$('sGas').value=S.gas;$('sMaxDrive').value=S.maxDrive;$('sManual').innerHTML=zoneOpts(S.manual);$('sWet').value=S.wet;$('gpsBtn').textContent=gpsState==='on'?'Location is on':'Turn on location'}
+function renderSetup(){$('sRate').value=S.rate;$('sHours').value=S.hours;$('sGas').value=S.gas;$('sMaxDrive').value=S.maxDrive;$('sManual').innerHTML=zoneOpts(S.home);$('areaList').textContent=area().map(z=>z.name).join(', ');$('sWet').value=S.wet;$('gpsBtn').textContent=gpsState==='on'?'Location is on':'Turn on location'}
 
 let view='now';
 function render(){learn();renderStatus();if(view==='now')renderNow();if(view==='today')renderToday();if(view==='week')renderWeek();if(view==='log')renderLog();if(view==='setup')renderSetup()}
@@ -529,7 +538,7 @@ function route(){const v=(location.hash||'#now').slice(1);view=['now','today','w
 addEventListener('hashchange',route);
 $('map').addEventListener('click',e=>{const g=e.target.closest('[data-z]');if(g){selZone=g.dataset.z;showZone(selZone)}});
 $('nowList').addEventListener('click',e=>{const li=e.target.closest('[data-z]');if(li){selZone=li.dataset.z;showZone(selZone)}});
-function showZone(id){const z=ZI[id],n=chi(new Date()),e=est(z,n.d,n.h),p=here(),dm=driveMin(p,z);
+function showZone(id){const z=ZI[id],n=chi(new Date()),e=est(z,n.d,n.h),p=here(),dm=z===nearestZone(p)?0:driveMin(p,z);
   let nx=[];for(let i=1;i<=12;i++){const t=n.h+i,d=t>=24?addDays(n.d,1):n.d;nx.push({h:t%24,v:est(z,d,t%24).v})}const pk=nx.sort((a,b)=>b.v-a.v)[0];
   $('hero').innerHTML=`<div class="tiny">Zone details · <a href="#now" id="back" style="color:var(--sky)">back to best pick</a></div><h2>${esc(z.name)}</h2>
   <div class="row sp"><div class="big">${money(e.v)}<small>/hr now</small></div><div class="muted">${dm===0?'You are here':dm+' min drive'}</div></div>${chips(e.tags)}
@@ -548,8 +557,9 @@ $('logRows').addEventListener('click',e=>{const d=e.target.closest('[data-del]')
   if(d){const id=d.dataset.del;if(d.dataset.sure){S.log=S.log.filter(x=>x.id!==id);save();renderLog();toast('Deleted')}else{d.dataset.sure=1;d.textContent='Tap to confirm'}}
   if(ed){const x=S.log.find(y=>y.id===ed.dataset.ed);if(!x)return;editId=x.id;$('lDate').value=x.date;$('lStart').value=x.start;$('lEnd').value=x.end;$('lZone').innerHTML=zoneOpts(x.zone);$('lPay').value=x.pay;$('lMiles').value=x.miles||'';$('lNote').value=x.note||'';$('lSave').textContent='Update shift';$('lCancel').hidden=false;scrollTo({top:0,behavior:'smooth'})}});
 const num=(id,k,lo,hi)=>$(id).addEventListener('change',()=>{const v=+$(id).value;if(v>=lo&&v<=hi){S[k]=v;save();render()}});
-num('sRate','rate',5,80);num('sHours','hours',1,14);num('sGas','gas',0,2);num('sMaxDrive','maxDrive',5,60);
-$('sManual').addEventListener('change',()=>{S.manual=$('sManual').value;save();render()});
+num('sRate','rate',5,80);num('sHours','hours',1,14);num('sGas','gas',0,2);num('sMaxDrive','maxDrive',5,90);
+$('sManual').addEventListener('change',()=>{S.home=S.manual=$('sManual').value;save();render()});
+$('homeHere').addEventListener('click',()=>{if(!pos){toast('Turn on location first');return}const z=nearestZone(pos);S.home=S.manual=z.id;save();render();toast('Home area set to '+z.name)});
 $('sWet').addEventListener('change',()=>{S.wet=$('sWet').value;save();render()});
 $('gpsBtn').addEventListener('click',()=>{startGPS()});
 $('refBtn').addEventListener('click',async()=>{toast('Refreshing…');const[a,b]=await Promise.all([loadWeather(),loadEvents()]);toast(a||b?'Updated':'No connection; using saved data');render()});
