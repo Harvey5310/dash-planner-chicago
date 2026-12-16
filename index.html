@@ -43,7 +43,7 @@ section{display:none}section.act{display:block}
 a.btn,button.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--pink);color:#fff;font:600 16px "Hanken Grotesk",system-ui,sans-serif;text-decoration:none;cursor:pointer}
 button.ghost,a.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
-#map{width:100%;display:block;margin-top:14px;border-radius:18px;background:#0c2b4b;touch-action:manipulation}
+#map{width:100%;display:block;margin-top:8px;border-radius:18px;background:#0c2b4b;touch-action:manipulation}
 .list{list-style:none;margin:0;padding:0}
 .list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .list li .n{font-weight:600}
@@ -89,6 +89,7 @@ nav a.act{color:#fff;box-shadow:inset 0 3px 0 var(--pink)}
 <main>
 <section id="now">
   <div class="hero" id="hero"><h2>Working out where to go…</h2></div>
+  <div class="row" style="margin-top:14px;gap:6px"><button class="pill" type="button" data-mv="city">City</button><button class="pill" type="button" data-mv="metro">City + suburbs</button></div>
   <svg id="map" role="img" aria-label="Map of Chicago zones colored by expected earnings"></svg>
   <h3>Best zones right now</h3>
   <ul class="list" id="nowList"></ul>
@@ -111,6 +112,9 @@ nav a.act{color:#fff;box-shadow:inset 0 3px 0 var(--pink)}
   <div class="legend"></div><div class="row sp tiny"><span>slow</span><span>busy</span></div>
   <div class="scroll"><div class="grid" id="heat"></div></div>
   <div class="block" id="cell"><span class="muted">Tap an hour above.</span></div>
+  <h3>Your week plan</h3>
+  <p class="muted" id="wkSub"></p>
+  <div id="wkPlan"></div>
 </section>
 
 <section id="log">
@@ -185,7 +189,25 @@ const Z=[
  ['bz','Bronzeville',41.8230,-87.6180,.5,'res'],
  ['hp','Hyde Park',41.7940,-87.5940,.65,'campus'],
  ['op','Oak Park',41.8850,-87.7850,.55,'sub'],
- ['oh',"O'Hare / Rosemont",41.9800,-87.8650,.5,'hotel']
+ ['oh',"O'Hare / Rosemont",41.9800,-87.8650,.5,'hotel'],
+ ['sk','Skokie',42.0334,-87.7334,.55,'sub'],
+ ['wil','Wilmette / Winnetka',42.0790,-87.7150,.4,'sub'],
+ ['gv','Glenview',42.0698,-87.7878,.5,'sub'],
+ ['ni','Niles',42.0189,-87.8028,.45,'sub'],
+ ['pr','Park Ridge',42.0111,-87.8406,.45,'sub'],
+ ['nb','Northbrook',42.1275,-87.8290,.5,'sub'],
+ ['hpk','Highland Park / Deerfield',42.1700,-87.8150,.45,'sub'],
+ ['dp','Des Plaines',42.0334,-87.8834,.5,'sub'],
+ ['mp','Mount Prospect',42.0664,-87.9373,.45,'sub'],
+ ['ah','Arlington Heights',42.0884,-87.9806,.6,'sub'],
+ ['pal','Palatine',42.1103,-88.0342,.45,'sub'],
+ ['sch','Schaumburg',42.0334,-88.0834,.7,'mixed'],
+ ['ber','Berwyn / Cicero',41.8450,-87.7800,.5,'res'],
+ ['elm','Elmhurst',41.8995,-87.9403,.5,'sub'],
+ ['ob','Oak Brook / Lombard',41.8670,-87.9900,.6,'mixed'],
+ ['whe','Wheaton / Glen Ellyn',41.8661,-88.0900,.45,'sub'],
+ ['dg','Downers Grove',41.8089,-88.0112,.5,'sub'],
+ ['nap','Naperville',41.7508,-88.1535,.7,'sub']
 ].map(([id,name,lat,lng,d,k])=>({id,name,lat,lng,d,k}));
 const ZI=Object.fromEntries(Z.map(z=>[z.id,z]));
 const VEN={sf:['Soldier Field',41.8623,-87.6167],uc:['United Center',41.8807,-87.6742],wr:['Wrigley Field',41.9484,-87.6553],rf:['Rate Field',41.8299,-87.6338],wi:['Wintrust Arena',41.8536,-87.6216]};
@@ -225,7 +247,7 @@ const TEAMS=[['football/nfl','chi','Bears','sf'],['basketball/nba','chi','Bulls'
 
 // ---------- storage ----------
 const KEY='dash-chi-v1';
-const DEF={rate:21,hours:5,gas:.25,maxDrive:25,manual:'wl',wet:'auto',log:[],wx:null,ev:null,gps:false};
+const DEF={mapView:'auto',rate:21,hours:5,gas:.25,maxDrive:25,manual:'wl',wet:'auto',log:[],wx:null,ev:null,gps:false};
 let S;
 try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=Object.assign({},DEF)}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -373,7 +395,7 @@ function startGPS(){
   try{navigator.geolocation.watchPosition(p=>{pos={lat:p.coords.latitude,lng:p.coords.longitude,at:Date.now()};gpsState='on';S.gps=true;save();render()},err=>{gpsState=err&&err.code===1?'denied':'none';renderStatus();render()},{enableHighAccuracy:false,maximumAge:60000,timeout:20000})}catch(e){gpsState='none';renderStatus()}
 }
 const here=()=>pos||{lat:ZI[S.manual].lat,lng:ZI[S.manual].lng,manual:true};
-const driveMin=(a,z)=>{const k=km(a.lat,a.lng,z.lat,z.lng)*1.35;return k<.8?0:Math.round(k/26*60+3)};
+const driveMin=(a,z)=>{const k=km(a.lat,a.lng,z.lat,z.lng)*1.35;return k<.8?0:Math.round(k/(k>12?42:26)*60+3)};
 const driveMi=(a,z)=>km(a.lat,a.lng,z.lat,z.lng)*1.35*.621;
 const nearestZone=p=>Z.slice().sort((a,b)=>km(p.lat,p.lng,a.lat,a.lng)-km(p.lat,p.lng,b.lat,b.lng))[0];
 
@@ -411,19 +433,22 @@ function renderNow(){
   $('nowList').innerHTML=rk.slice(0,8).map(x=>`<li data-z="${x.z.id}"><span class="n">${esc(x.z.name)}</span><span class="d">${x.dm===0?'here':x.dm+' min'} · ${esc(x.e.tags.slice(0,3).join(' · '))}</span><span class="v">${money(x.e.v)}</span><span class="bar"><i style="width:${Math.round(x.e.v/mx*100)}%"></i></span></li>`).join('')||'<li>No zones within your drive limit. Raise it in Setup.</li>';
   drawMap(rk,p);
 }
-const SHORE=[[42.07,-87.672],[42.0,-87.656],[41.97,-87.644],[41.94,-87.635],[41.91,-87.622],[41.893,-87.611],[41.87,-87.612],[41.85,-87.608],[41.82,-87.596],[41.79,-87.578],[41.76,-87.556]];
+const SHORE=[[42.25,-87.80],[42.18,-87.783],[42.14,-87.748],[42.11,-87.726],[42.08,-87.682],[42.07,-87.672],[42.0,-87.656],[41.97,-87.644],[41.94,-87.635],[41.91,-87.622],[41.893,-87.611],[41.87,-87.612],[41.85,-87.608],[41.82,-87.596],[41.79,-87.578],[41.76,-87.556]];
 function drawMap(rk,p){
+  let mv=S.mapView;if(mv==='auto'){const c={n:42.06,s:41.78,w:-87.80,e:-87.57};mv=(p.lat>c.n||p.lat<c.s||p.lng<c.w)?'metro':'city'}
+  document.querySelectorAll('[data-mv]').forEach(b=>b.classList.toggle('on',b.dataset.mv===mv));
   const svg=$('map'),W=svg.clientWidth||360,H=Math.round(W*1.3);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';
-  const B={n:42.06,s:41.78,w:-87.80,e:-87.57},kx=Math.cos(41.9*Math.PI/180);
+  const B=mv==='metro'?{n:42.21,s:41.72,w:-88.19,e:-87.55}:{n:42.06,s:41.78,w:-87.80,e:-87.57},kx=Math.cos(41.9*Math.PI/180);
   const sc=Math.min(W/((B.e-B.w)*kx),H/(B.n-B.s));const ox=(W-(B.e-B.w)*kx*sc)/2;
-  const X=l=>Math.max(14,ox+(l-B.w)*kx*sc),Y=l=>(B.n-l)*sc;
+  const X=l=>ox+(l-B.w)*kx*sc,Y=l=>(B.n-l)*sc;
   const vals=Object.fromEntries(rk.map(x=>[x.z.id,x.e.v]));const all=Z.map(z=>vals[z.id]||est(z,chi(new Date()).d,chi(new Date()).h).v);const mn=Math.min(...all),mx=Math.max(...all);
   const col=t=>t>.75?'#ff5c8a':t>.45?'#8fd3ff':t>.2?'#3d8bc9':'#1d4774';
   let s=`<path d="M${X(SHORE[0][1])},0 ${SHORE.map(([a,b])=>`L${X(b)},${Y(a)}`).join(' ')} L${X(SHORE.at(-1)[1])},${H} L${W},${H} L${W},0Z" fill="#061a2e"/>`;
   s+=`<text x="${W-12}" y="${Y(42.035)}" fill="#3b6a96" font-size="13" text-anchor="end">Lake Michigan</text>`;
   for(const k in VEN){const v=VEN[k];s+=`<rect x="${X(v[2])-3}" y="${Y(v[1])-3}" width="6" height="6" fill="#a9c3dc" opacity=".5"/>`}
   const topId=rk[0]&&rk[0].z.id;const labels=new Set(rk.slice(0,W>520?6:3).map(x=>x.z.id));if(selZone)labels.add(selZone);
-  for(const z of Z){const v=vals[z.id]??est(z,chi(new Date()).d,chi(new Date()).h).v;const t=(v-mn)/((mx-mn)||1);const r=W>520?9+t*14:7+t*9;const reach=z.id in vals;
+  const inB=z=>z.lat<=B.n&&z.lat>=B.s&&z.lng>=B.w-.01&&z.lng<=B.e;
+  for(const z of Z){if(!inB(z))continue;const v=vals[z.id]??est(z,chi(new Date()).d,chi(new Date()).h).v;const t=(v-mn)/((mx-mn)||1);const r=W>520?9+t*14:7+t*9;const reach=z.id in vals;
     s+=`<g data-z="${z.id}" style="cursor:pointer" opacity="${reach?1:.45}"><circle cx="${X(z.lng)}" cy="${Y(z.lat)}" r="${r}" fill="${col(t)}" fill-opacity=".85" ${z.id===topId?'stroke="#fff" stroke-width="3"':''}/>`
       +`<text x="${X(z.lng)}" y="${Y(z.lat)+4}" text-anchor="middle" font-size="11" font-weight="800" fill="${t>.45?'#0a2540':'#fff'}">${Math.round(v)}</text>`
       +(labels.has(z.id)?`<text x="${X(z.lng)+r+4}" y="${Y(z.lat)+4}" font-size="12" fill="#cfe1f2">${esc(z.name.split(' /')[0])}</text>`:'')+'</g>'}
@@ -469,6 +494,12 @@ function renderWeek(){
   html='<div></div>'+Array.from({length:24},(_,h)=>`<div>${h%3===0?(h%12||12)+(h<12?'a':'p'):''}</div>`).join('');let k=0;
   for(let i=0;i<7;i++){html+=`<div>${i===0?'Today':DN[dowOf(cells[k].d)]}</div>`;for(let h=0;h<24;h++,k++){const c=cells[k],t=(c.v-mn)/((mx-mn)||1);html+=`<div class="c${selCell===c.d+'|'+c.h?' sel':''}" data-c="${c.d}|${c.h}" style="background:${col(t)};opacity:${c.past?.3:1}" title="${hl(c.h)} ${money(c.v)}/hr"></div>`}}
   $('heat').innerHTML=html;
+  let tot=0,hrs=0;const days=[];
+  for(let i=0;i<7;i++){const d=addDays(n.d,i);const bl=planDay(d,i===0?n.h:6);const t=bl.reduce((a,b)=>a+b.avg*(b.e-b.s),0);tot+=t;hrs+=bl.reduce((a,b)=>a+b.e-b.s,0);days.push({d,i,bl,t})}
+  const top=days.slice().sort((a,b)=>b.t-a.t).slice(0,3).map(x=>x.d);
+  $('wkSub').textContent=`Your best ${S.hours} hours each day, using the weather forecast and game schedules. About ${money(tot)} for ${hrs} hours this week. Best days: ${top.map(d=>DN[dowOf(d)]).join(', ')}.`;
+  $('wkPlan').innerHTML=days.map(x=>`<div class="block"><div class="row sp"><span class="t">${x.i===0?'Today':x.i===1?'Tomorrow':DN[dowOf(x.d)]} <span class="tiny">${x.d.slice(5).replace('-','/')}</span></span><b style="color:${top.includes(x.d)?'var(--pink)':'var(--sky)'}">${money(x.t)}</b></div>`
+    +(x.bl.length?x.bl.map(b=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="row sp"><b>${hl(b.s)} – ${hl(b.e)}</b><span style="color:var(--sky);font-weight:800">${money(b.avg)}/hr</span></div><div class="row sp"><a href="https://maps.apple.com/?daddr=${b.z.lat},${b.z.lng}&dirflg=d" target="_blank" rel="noopener" style="color:#fff">${esc(b.z.name)}</a><span class="tiny">${esc(b.tags.filter(t=>!/Lunch|Dinner|Late|Breakfast|Afternoon/.test(t)).slice(0,2).join(' · ')||PERN[PER(b.s%24)])}</span></div></div>`).join(''):'<div class="tiny">Day is over.</div>')+'</div>').join('');
   if(selCell){const[d,h]=selCell.split('|');const b=best(d,+h).slice(0,3);
     $('cell').innerHTML=`<div class="t">${DN[dowOf(d)]} ${hl(+h)}</div>`+b.map(x=>`<div class="row sp"><span>${esc(x.z.name)}</span><b style="color:var(--sky)">${money(x.v)}/hr</b></div>`).join('')+chips(b[0].tags)}
 }
@@ -505,6 +536,7 @@ function showZone(id){const z=ZI[id],n=chi(new Date()),e=est(z,n.d,n.h),p=here()
   <p class="tiny">Peaks next at ${hl(pk.h)} (${money(pk.v)}/hr).${L.zone[id]?' You have logged '+L.zone[id].h.toFixed(1)+' h here at '+money(L.zone[id].rate)+'/hr.':''}</p>
   <div class="row"><a class="btn" href="https://maps.apple.com/?daddr=${z.lat},${z.lng}&dirflg=d" target="_blank" rel="noopener">Navigate</a></div>`;
   $('back').addEventListener('click',ev=>{ev.preventDefault();selZone=null;renderNow()});drawMap(nowRank(),p);scrollTo({top:0,behavior:'smooth'})}
+document.querySelectorAll('[data-mv]').forEach(b=>b.addEventListener('click',()=>{S.mapView=b.dataset.mv;save();drawMap(nowRank(),here())}));
 $('heat').addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c){selCell=c.dataset.c;renderWeek()}});
 $('logForm').addEventListener('submit',e=>{e.preventDefault();
   const r={id:editId||Date.now().toString(36),date:$('lDate').value,start:$('lStart').value,end:$('lEnd').value,zone:$('lZone').value,pay:+$('lPay').value,miles:+$('lMiles').value||0,note:$('lNote').value.slice(0,200)};
